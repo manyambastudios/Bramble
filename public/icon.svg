@@ -1,0 +1,22 @@
+<svg viewBox="0 0 512 512" width="512" height="512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="brambleIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9EAF91" />
+      <stop offset="100%" stop-color="#F4F1E8" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#20392E" />
+  <g transform="translate(93, 93) scale(1.48)">
+    <path
+      fill="url(#brambleIconGrad)"
+      fill-rule="evenodd"
+      d="M 110,10 C 160,10 205,52 205,110 C 205,168 160,210 110,210 C 55,210 15,168 15,110 C 15,52 55,10 110,10 Z M 110,50 C 80,50 62,75 62,105 C 62,135 80,165 110,165 C 140,165 158,135 158,105 C 158,75 140,50 110,50 Z"
+    />
+    <path
+      fill="#9EAF91"
+      d="M 110,75 C 126,75 138,90 138,108 C 138,132 110,152 110,152 C 110,152 82,132 82,108 C 82,90 94,75 110,75 Z"
+    />
+    <circle cx="110" cy="104" r="8.5" fill="#20392E" />
+    <circle cx="178" cy="54" r="9" fill="#A7D129" />
+  </g>
+</svg>

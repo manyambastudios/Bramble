@@ -1,0 +1,6 @@
+{
+  "name": "Bramble Kid-Safe Media & Parental Control",
+  "description": "A safer space to grow. Kid-Safe Parental Control and Media Wrapper for Android in Kotlin and Jetpack Compose.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

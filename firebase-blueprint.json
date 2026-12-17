@@ -1,0 +1,240 @@
+{
+  "entities": {
+    "ParentAccount": {
+      "title": "Parent Account",
+      "description": "Authenticated parent profile owning family child profiles, paired Android devices, and supervision policy bundles.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "ManagedDevice": {
+      "title": "Child Profile & Paired Device PolicyBundle",
+      "description": "Unified under-18 Bramble Child profile, pairing identity, OS enforcement health telemetry, per-game budgets, quiet hours, and habit reward checkpoints.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["kids", "teen"]
+        },
+        "ageBracket": {
+          "type": "string",
+          "enum": ["under_10", "10_to_12", "13_to_15", "16_to_17"]
+        },
+        "provisioningTier": {
+          "type": "string",
+          "enum": ["standard", "device_owner"]
+        },
+        "habitTemplate": {
+          "type": "string",
+          "enum": ["balanced", "focus_withdrawal", "study_first"]
+        },
+        "pairingToken": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pairCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "pairingExpiresAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "policyVersion": {
+          "type": "number"
+        },
+        "appLocked": {
+          "type": "boolean"
+        },
+        "dailyLimitMinutes": {
+          "type": "number"
+        },
+        "stepDownMinutesPerDay": {
+          "type": "number"
+        },
+        "earnedBonusMinutesToday": {
+          "type": "number"
+        },
+        "bedtimeStart": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "quietHoursEnd": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "filterYouTube": {
+          "type": "boolean"
+        },
+        "allowedChannels": {
+          "type": "array"
+        },
+        "blockedKeywords": {
+          "type": "array"
+        },
+        "blockedDomains": {
+          "type": "array"
+        },
+        "perGameBudgets": {
+          "type": "array"
+        },
+        "habitCheckpoints": {
+          "type": "array"
+        },
+        "osHealth": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "deviceId",
+        "ownerId",
+        "nickname",
+        "mode",
+        "pairingToken",
+        "pairCode",
+        "appLocked",
+        "dailyLimitMinutes",
+        "bedtimeStart",
+        "filterYouTube",
+        "allowedChannels",
+        "blockedKeywords",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UsageEventSummary": {
+      "title": "Daily Usage Event Summary",
+      "description": "Per-day aggregated screen time, per-game usage minutes, blocked attempts, and habit reward completions synced from Bramble Child.",
+      "type": "object",
+      "properties": {
+        "summaryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "totalActiveMinutes": {
+          "type": "number"
+        },
+        "blockedAttemptsCount": {
+          "type": "number"
+        },
+        "habitBonusEarnedMinutes": {
+          "type": "number"
+        },
+        "appUsages": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "summaryId",
+        "deviceId",
+        "ownerId",
+        "dateKey",
+        "totalActiveMinutes",
+        "blockedAttemptsCount",
+        "habitBonusEarnedMinutes",
+        "appUsages",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/ParentAccount"
+      },
+      "description": "Parent user account documents strictly isolated to the owning authenticated parent."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": {
+        "$ref": "#/entities/ManagedDevice"
+      },
+      "description": "Paired under-18 child profiles, provisioning tier, policy bundles, game budgets, and habit checkpoints."
+    },
+    "/users/{userId}/devices/{deviceId}/usageSummaries/{summaryId}": {
+      "schema": {
+        "$ref": "#/entities/UsageEventSummary"
+      },
+      "description": "Daily usage event summaries and per-game minutes tracked by UsageStatsManager on the child device."
+    }
+  }
+}

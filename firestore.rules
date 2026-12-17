@@ -1,0 +1,332 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 80));
+    }
+
+    function isValidGameBudgetList(arr) {
+      return arr is list
+        && arr.size() <= 25
+        && (
+          arr.size() == 0
+          || (
+            arr[0] is map
+            && arr[0].keys().hasAll(['packageName', 'label', 'categoryTag', 'dailyLimitMinutes', 'blocked'])
+            && arr[0].keys().hasOnly(['packageName', 'label', 'categoryTag', 'dailyLimitMinutes', 'blocked'])
+            && arr[0].packageName is string && arr[0].packageName.size() >= 2 && arr[0].packageName.size() <= 120
+            && arr[0].label is string && arr[0].label.size() >= 1 && arr[0].label.size() <= 60
+            && arr[0].categoryTag is string && (arr[0].categoryTag == 'game' || arr[0].categoryTag == 'high_distraction' || arr[0].categoryTag == 'app')
+            && arr[0].dailyLimitMinutes is number && arr[0].dailyLimitMinutes >= 0 && arr[0].dailyLimitMinutes <= 480
+            && arr[0].blocked is bool
+          )
+        );
+    }
+
+    function isValidHabitCheckpointList(arr) {
+      return arr is list
+        && arr.size() <= 15
+        && (
+          arr.size() == 0
+          || (
+            arr[0] is map
+            && arr[0].keys().hasAll(['id', 'title', 'bonusMinutes', 'completedToday', 'approvedToday'])
+            && arr[0].keys().hasOnly(['id', 'title', 'bonusMinutes', 'completedToday', 'approvedToday'])
+            && arr[0].id is string && arr[0].id.size() >= 1 && arr[0].id.size() <= 64
+            && arr[0].title is string && arr[0].title.size() >= 1 && arr[0].title.size() <= 100
+            && arr[0].bonusMinutes is number && arr[0].bonusMinutes >= 5 && arr[0].bonusMinutes <= 120
+            && arr[0].completedToday is bool
+            && arr[0].approvedToday is bool
+          )
+        );
+    }
+
+    function isValidOsHealthMap(m) {
+      return m is map
+        && m.keys().hasAll([
+          'usageStatsGranted',
+          'exactAlarmGranted',
+          'accessibilityEnabled',
+          'vpnActive',
+          'deviceAdminOrOwnerActive',
+          'batteryExemptionGranted',
+          'lastHeartbeatAt'
+        ])
+        && m.keys().hasOnly([
+          'usageStatsGranted',
+          'exactAlarmGranted',
+          'accessibilityEnabled',
+          'vpnActive',
+          'deviceAdminOrOwnerActive',
+          'batteryExemptionGranted',
+          'lastHeartbeatAt'
+        ])
+        && m.usageStatsGranted is bool
+        && m.exactAlarmGranted is bool
+        && m.accessibilityEnabled is bool
+        && m.vpnActive is bool
+        && m.deviceAdminOrOwnerActive is bool
+        && m.batteryExemptionGranted is bool
+        && m.lastHeartbeatAt is string && m.lastHeartbeatAt.size() <= 40;
+    }
+
+    function isValidAppUsageList(arr) {
+      return arr is list
+        && arr.size() <= 30
+        && (
+          arr.size() == 0
+          || (
+            arr[0] is map
+            && arr[0].keys().hasAll(['packageName', 'label', 'categoryTag', 'minutesUsed', 'blockedAttempts'])
+            && arr[0].keys().hasOnly(['packageName', 'label', 'categoryTag', 'minutesUsed', 'blockedAttempts'])
+            && arr[0].packageName is string && arr[0].packageName.size() >= 2 && arr[0].packageName.size() <= 120
+            && arr[0].label is string && arr[0].label.size() >= 1 && arr[0].label.size() <= 60
+            && arr[0].categoryTag is string && arr[0].categoryTag.size() >= 1 && arr[0].categoryTag.size() <= 32
+            && arr[0].minutesUsed is number && arr[0].minutesUsed >= 0 && arr[0].minutesUsed <= 1440
+            && arr[0].blockedAttempts is number && arr[0].blockedAttempts >= 0 && arr[0].blockedAttempts <= 10000
+          )
+        );
+    }
+
+    function isValidParentAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidManagedDevice(data, userId, devId) {
+      return data.keys().hasAll([
+          'deviceId', 'ownerId', 'nickname', 'mode', 'pairingToken', 'pairCode',
+          'appLocked', 'dailyLimitMinutes', 'bedtimeStart', 'filterYouTube',
+          'allowedChannels', 'blockedKeywords', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'deviceId', 'ownerId', 'nickname', 'mode', 'ageBracket', 'provisioningTier',
+          'habitTemplate', 'pairingToken', 'pairCode', 'pairingExpiresAt', 'policyVersion',
+          'appLocked', 'dailyLimitMinutes', 'stepDownMinutesPerDay', 'earnedBonusMinutesToday',
+          'bedtimeStart', 'quietHoursEnd', 'filterYouTube', 'allowedChannels',
+          'blockedKeywords', 'blockedDomains', 'perGameBudgets', 'habitCheckpoints',
+          'osHealth', 'createdAt', 'updatedAt'
+        ])
+        && data.deviceId is string && data.deviceId == devId
+        && data.deviceId.size() >= 1 && data.deviceId.size() <= 64 && data.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 60
+        && data.mode is string && (data.mode == 'kids' || data.mode == 'teen')
+        && (!('ageBracket' in data) || (data.ageBracket is string && (
+          data.ageBracket == 'under_10' || data.ageBracket == '10_to_12' ||
+          data.ageBracket == '13_to_15' || data.ageBracket == '16_to_17'
+        )))
+        && (!('provisioningTier' in data) || (data.provisioningTier is string && (
+          data.provisioningTier == 'standard' || data.provisioningTier == 'device_owner'
+        )))
+        && (!('habitTemplate' in data) || (data.habitTemplate is string && (
+          data.habitTemplate == 'balanced' || data.habitTemplate == 'focus_withdrawal' ||
+          data.habitTemplate == 'study_first'
+        )))
+        && data.pairingToken is string && data.pairingToken.size() >= 8 && data.pairingToken.size() <= 64
+        && data.pairingToken.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.pairCode is string && data.pairCode.size() >= 4 && data.pairCode.size() <= 12
+        && data.pairCode.matches('^[A-Z0-9\\-]+$')
+        && (!('pairingExpiresAt' in data) || (data.pairingExpiresAt is string && data.pairingExpiresAt.size() <= 40))
+        && (!('policyVersion' in data) || (data.policyVersion is number && data.policyVersion >= 1 && data.policyVersion <= 1000000))
+        && data.appLocked is bool
+        && data.dailyLimitMinutes is number && data.dailyLimitMinutes >= 15 && data.dailyLimitMinutes <= 480
+        && (!('stepDownMinutesPerDay' in data) || (data.stepDownMinutesPerDay is number && data.stepDownMinutesPerDay >= 0 && data.stepDownMinutesPerDay <= 60))
+        && (!('earnedBonusMinutesToday' in data) || (data.earnedBonusMinutesToday is number && data.earnedBonusMinutesToday >= 0 && data.earnedBonusMinutesToday <= 240))
+        && data.bedtimeStart is string && data.bedtimeStart.size() >= 4 && data.bedtimeStart.size() <= 20
+        && (!('quietHoursEnd' in data) || (data.quietHoursEnd is string && data.quietHoursEnd.size() >= 4 && data.quietHoursEnd.size() <= 20))
+        && data.filterYouTube is bool
+        && isValidStringList(data.allowedChannels, 50)
+        && isValidStringList(data.blockedKeywords, 50)
+        && (!('blockedDomains' in data) || isValidStringList(data.blockedDomains, 50))
+        && (!('perGameBudgets' in data) || isValidGameBudgetList(data.perGameBudgets))
+        && (!('habitCheckpoints' in data) || isValidHabitCheckpointList(data.habitCheckpoints))
+        && (!('osHealth' in data) || isValidOsHealthMap(data.osHealth))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUsageSummary(data, userId, devId, sumId) {
+      return data.keys().hasAll([
+          'summaryId', 'deviceId', 'ownerId', 'dateKey',
+          'totalActiveMinutes', 'blockedAttemptsCount', 'habitBonusEarnedMinutes',
+          'appUsages', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'summaryId', 'deviceId', 'ownerId', 'dateKey',
+          'totalActiveMinutes', 'blockedAttemptsCount', 'habitBonusEarnedMinutes',
+          'appUsages', 'updatedAt'
+        ])
+        && data.summaryId is string && data.summaryId == sumId
+        && data.summaryId.size() >= 1 && data.summaryId.size() <= 64 && data.summaryId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.deviceId is string && data.deviceId == devId
+        && data.deviceId.size() >= 1 && data.deviceId.size() <= 64 && data.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20
+        && data.totalActiveMinutes is number && data.totalActiveMinutes >= 0 && data.totalActiveMinutes <= 1440
+        && data.blockedAttemptsCount is number && data.blockedAttemptsCount >= 0 && data.blockedAttemptsCount <= 10000
+        && data.habitBonusEarnedMinutes is number && data.habitBonusEarnedMinutes >= 0 && data.habitBonusEarnedMinutes <= 240
+        && isValidAppUsageList(data.appUsages)
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidParentAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidParentAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /devices/{deviceId} {
+        allow get: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(deviceId)
+          && request.auth.uid == userId;
+
+        allow list: if isVerifiedUser()
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(deviceId)
+          && request.auth.uid == userId
+          && isValidManagedDevice(incoming(), userId, deviceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(deviceId)
+          && request.auth.uid == userId
+          && isValidManagedDevice(incoming(), userId, deviceId)
+          && incoming().deviceId == existing().deviceId
+          && incoming().ownerId == existing().ownerId
+          && incoming().pairingToken == existing().pairingToken
+          && incoming().pairCode == existing().pairCode
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['appLocked', 'policyVersion', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['appLocked', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['osHealth', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['perGameBudgets', 'policyVersion', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['habitCheckpoints', 'earnedBonusMinutesToday', 'policyVersion', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'nickname', 'mode', 'ageBracket', 'provisioningTier', 'habitTemplate',
+              'pairingExpiresAt', 'policyVersion', 'appLocked', 'dailyLimitMinutes',
+              'stepDownMinutesPerDay', 'earnedBonusMinutesToday', 'bedtimeStart',
+              'quietHoursEnd', 'filterYouTube', 'allowedChannels', 'blockedKeywords',
+              'blockedDomains', 'perGameBudgets', 'habitCheckpoints', 'osHealth', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(deviceId)
+          && request.auth.uid == userId;
+
+        match /usageSummaries/{summaryId} {
+          allow get: if isVerifiedUser()
+            && isValidId(userId)
+            && isValidId(deviceId)
+            && isValidId(summaryId)
+            && request.auth.uid == userId;
+
+          allow list: if isVerifiedUser()
+            && isValidId(userId)
+            && isValidId(deviceId)
+            && request.auth.uid == userId
+            && resource.data.ownerId == request.auth.uid;
+
+          allow create: if isVerifiedUser()
+            && isValidId(userId)
+            && isValidId(deviceId)
+            && isValidId(summaryId)
+            && request.auth.uid == userId
+            && isValidUsageSummary(incoming(), userId, deviceId, summaryId)
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/devices/$(deviceId));
+
+          allow update: if isVerifiedUser()
+            && isValidId(userId)
+            && isValidId(deviceId)
+            && isValidId(summaryId)
+            && request.auth.uid == userId
+            && isValidUsageSummary(incoming(), userId, deviceId, summaryId)
+            && incoming().summaryId == existing().summaryId
+            && incoming().deviceId == existing().deviceId
+            && incoming().ownerId == existing().ownerId
+            && incoming().dateKey == existing().dateKey
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalActiveMinutes',
+              'blockedAttemptsCount',
+              'habitBonusEarnedMinutes',
+              'appUsages',
+              'updatedAt'
+            ]);
+
+          allow delete: if isVerifiedUser()
+            && isValidId(userId)
+            && isValidId(deviceId)
+            && isValidId(summaryId)
+            && request.auth.uid == userId;
+        }
+      }
+    }
+  }
+}

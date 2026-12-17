@@ -1,0 +1,41 @@
+{
+  "demo_test123456": {
+    "deviceId": "demo_test123456",
+    "ownerId": "parent_ee9cd2a3ead6d5cc",
+    "nickname": "Maya",
+    "mode": "kids",
+    "ageBracket": "under_10",
+    "provisioningTier": "standard",
+    "habitTemplate": "balanced",
+    "pairingToken": "pair_testtoken123456",
+    "pairCode": "BR42XY",
+    "pairingExpiresAt": "2026-12-17T01:45:19.426Z",
+    "policyVersion": 1,
+    "appLocked": false,
+    "dailyLimitMinutes": 90,
+    "stepDownMinutesPerDay": 0,
+    "earnedBonusMinutesToday": 0,
+    "bedtimeStart": "8:30 PM",
+    "quietHoursEnd": "7:00 AM",
+    "filterYouTube": true,
+    "allowedChannels": [],
+    "blockedKeywords": [],
+    "blockedDomains": [
+      "apkpure.com",
+      "apkmirror.com",
+      "aptoide.com"
+    ],
+    "perGameBudgets": [],
+    "habitCheckpoints": [],
+    "osHealth": {
+      "usageStatsGranted": false,
+      "exactAlarmGranted": false,
+      "accessibilityEnabled": false,
+      "vpnActive": false,
+      "deviceAdminOrOwnerActive": false,
+      "batteryExemptionGranted": false,
+      "lastHeartbeatAt": ""
+    },
+    "updatedAtIso": "2026-12-10T01:45:19.426Z"
+  }
+}
