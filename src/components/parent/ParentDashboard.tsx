@@ -34,6 +34,7 @@ import {
   Trash2,
   Tv,
   Unlock,
+  UserCheck,
   X,
 } from 'lucide-react';
 import {
@@ -107,6 +108,85 @@ function formatAgeBracket(b?: ChildAgeBracket): string {
   }
 }
 
+const DEMO_PARENT_DEVICES: CloudManagedDevice[] = [
+  {
+    deviceId: 'demo_maya_pixel',
+    ownerId: 'demo_parent',
+    nickname: "Maya's Pixel",
+    mode: 'kids',
+    ageBracket: 'under_10',
+    provisioningTier: 'standard',
+    habitTemplate: 'balanced',
+    pairingToken: 'pair_demo_maya_987654',
+    pairCode: 'BR8492',
+    appLocked: false,
+    dailyLimitMinutes: 90,
+    stepDownMinutesPerDay: 0,
+    earnedBonusMinutesToday: 15,
+    bedtimeStart: '8:30 PM',
+    quietHoursEnd: '7:00 AM',
+    filterYouTube: true,
+    allowedChannels: ['Mark Rober', 'SciShow Kids', 'Nat Geo Kids', 'Kurzgesagt'],
+    blockedKeywords: ['violence', 'fight', 'weapon'],
+    blockedDomains: ['apkpure.com', 'apkmirror.com', 'aptoide.com'],
+    perGameBudgets: [
+      { packageName: 'com.roblox.client', label: 'Roblox', categoryTag: 'game', dailyLimitMinutes: 45, blocked: false },
+      { packageName: 'com.mojang.minecraftpe', label: 'Minecraft', categoryTag: 'game', dailyLimitMinutes: 60, blocked: false },
+    ],
+    habitCheckpoints: [
+      { id: 'hab_read_30', title: '30m offline book reading', bonusMinutes: 15, completedToday: true, approvedToday: true },
+      { id: 'hab_offline_break', title: 'Take a 20m screen-free break', bonusMinutes: 10, completedToday: false, approvedToday: false },
+    ],
+    osHealth: {
+      usageStatsGranted: true,
+      exactAlarmGranted: true,
+      accessibilityEnabled: true,
+      vpnActive: true,
+      deviceAdminOrOwnerActive: false,
+      batteryExemptionGranted: true,
+      lastHeartbeatAt: new Date().toISOString(),
+    },
+  },
+  {
+    deviceId: 'demo_sam_galaxy',
+    ownerId: 'demo_parent',
+    nickname: "Sam's Galaxy",
+    mode: 'teen',
+    ageBracket: '13_to_15',
+    provisioningTier: 'device_owner',
+    habitTemplate: 'balanced',
+    pairingToken: 'pair_demo_sam_123456',
+    pairCode: 'BR9124',
+    appLocked: false,
+    dailyLimitMinutes: 150,
+    stepDownMinutesPerDay: 5,
+    earnedBonusMinutesToday: 0,
+    bedtimeStart: '10:00 PM',
+    quietHoursEnd: '6:30 AM',
+    filterYouTube: false,
+    allowedChannels: [],
+    blockedKeywords: [],
+    blockedDomains: ['apkpure.com', 'apkmirror.com', 'aptoide.com'],
+    perGameBudgets: [
+      { packageName: 'com.supercell.brawlstars', label: 'Brawl Stars', categoryTag: 'high_distraction', dailyLimitMinutes: 30, blocked: false },
+      { packageName: 'com.mojang.minecraftpe', label: 'Minecraft', categoryTag: 'game', dailyLimitMinutes: 60, blocked: false },
+    ],
+    habitCheckpoints: [
+      { id: 'hab_homework_30', title: '30m focused homework or study', bonusMinutes: 20, completedToday: false, approvedToday: false },
+      { id: 'hab_sport_45', title: '45m outdoor exercise or sport', bonusMinutes: 20, completedToday: false, approvedToday: false },
+    ],
+    osHealth: {
+      usageStatsGranted: true,
+      exactAlarmGranted: true,
+      accessibilityEnabled: true,
+      vpnActive: true,
+      deviceAdminOrOwnerActive: true,
+      batteryExemptionGranted: true,
+      lastHeartbeatAt: new Date().toISOString(),
+    },
+  },
+];
+
 export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   user,
   authLoading,
@@ -115,6 +195,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
 }) => {
   const { pushToast } = useToast();
   const [signingIn, setSigningIn] = useState(false);
+  const [demoParentActive, setDemoParentActive] = useState(false);
   const [devices, setDevices] = useState<CloudManagedDevice[]>([]);
   const [loadingDevices, setLoadingDevices] = useState<boolean>(true);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
@@ -156,8 +237,10 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
 
   useEffect(() => {
     if (!user) {
-      setDevices([]);
-      setLoadingDevices(false);
+      if (!demoParentActive) {
+        setDevices([]);
+        setLoadingDevices(false);
+      }
       return;
     }
 
@@ -257,26 +340,69 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
 
   const handleCreateDevice = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || creatingDevice) return;
+    if ((!user && !demoParentActive) || creatingDevice) return;
     const defaults = ageBracketDefaults(newAgeBracket);
     const cleanName = newNickname.trim() || "Child's Phone";
     setCreatingDevice(true);
     try {
-      const created = await createManagedDevice(user, {
-        nickname: cleanName,
-        mode: newFilterYouTube ? 'kids' : 'teen',
-        ageBracket: newAgeBracket,
-        provisioningTier: newProvisioningTier,
-        habitTemplate: newHabitTemplate,
-        filterYouTube: newFilterYouTube,
-        dailyLimitMinutes: defaults.dailyLimitMinutes,
-        bedtimeStart: defaults.bedtimeStart,
-        quietHoursEnd: defaults.quietHoursEnd,
-      });
-      setSelectedDeviceId(created.deviceId);
+      if (user) {
+        const created = await createManagedDevice(user, {
+          nickname: cleanName,
+          mode: newFilterYouTube ? 'kids' : 'teen',
+          ageBracket: newAgeBracket,
+          provisioningTier: newProvisioningTier,
+          habitTemplate: newHabitTemplate,
+          filterYouTube: newFilterYouTube,
+          dailyLimitMinutes: defaults.dailyLimitMinutes,
+          bedtimeStart: defaults.bedtimeStart,
+          quietHoursEnd: defaults.quietHoursEnd,
+        });
+        setSelectedDeviceId(created.deviceId);
+        pushToast(`Created paired profile for ${created.nickname}`, 'success');
+      } else {
+        const demoId = `demo_dev_${Date.now()}`;
+        const newDev: CloudManagedDevice = {
+          deviceId: demoId,
+          ownerId: 'demo_parent',
+          nickname: cleanName,
+          mode: newFilterYouTube ? 'kids' : 'teen',
+          ageBracket: newAgeBracket,
+          provisioningTier: newProvisioningTier,
+          habitTemplate: newHabitTemplate,
+          pairingToken: `pair_${demoId}`,
+          pairCode: `BR${Math.floor(1000 + Math.random() * 9000)}`,
+          appLocked: false,
+          dailyLimitMinutes: defaults.dailyLimitMinutes,
+          stepDownMinutesPerDay: defaults.stepDownMinutesPerDay,
+          earnedBonusMinutesToday: 0,
+          bedtimeStart: defaults.bedtimeStart,
+          quietHoursEnd: defaults.quietHoursEnd,
+          filterYouTube: newFilterYouTube,
+          allowedChannels: ['Mark Rober', 'SciShow Kids'],
+          blockedKeywords: ['violence'],
+          blockedDomains: ['apkpure.com'],
+          perGameBudgets: [
+            { packageName: 'com.roblox.client', label: 'Roblox', categoryTag: 'game', dailyLimitMinutes: 45, blocked: false },
+          ],
+          habitCheckpoints: [
+            { id: 'hab_1', title: '30m reading', bonusMinutes: 15, completedToday: false, approvedToday: false },
+          ],
+          osHealth: {
+            usageStatsGranted: true,
+            exactAlarmGranted: true,
+            accessibilityEnabled: true,
+            vpnActive: true,
+            deviceAdminOrOwnerActive: false,
+            batteryExemptionGranted: true,
+            lastHeartbeatAt: new Date().toISOString(),
+          },
+        };
+        setDevices((prev) => [newDev, ...prev]);
+        setSelectedDeviceId(demoId);
+        pushToast(`Created paired profile for ${cleanName}`, 'success');
+      }
       setNewNickname('');
       setShowAddForm(false);
-      pushToast(`Created paired profile for ${created.nickname}`, 'success');
     } catch (err: unknown) {
       pushToast(err instanceof Error ? err.message : 'Could not add device', 'warning');
     } finally {
@@ -304,6 +430,27 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
       pushToast(text, 'info');
     }
   };
+
+  const applyDevicePatch = useCallback(
+    async (
+      device: CloudManagedDevice,
+      patch: Parameters<typeof updateManagedDevice>[2]
+    ) => {
+      setDevices((prev) =>
+        prev.map((d) => (d.deviceId === device.deviceId ? { ...d, ...patch } : d))
+      );
+      if (user) {
+        try {
+          await updateManagedDevice(user.uid, device, patch);
+        } catch (err: unknown) {
+          pushToast(err instanceof Error ? err.message : 'Could not sync update', 'warning');
+        }
+      } else {
+        void syncDeviceToRelay('upsert', { ...device, ...patch });
+      }
+    },
+    [user, pushToast]
+  );
 
   const handleSnapshotUsageToCloud = async () => {
     if (!user || !selectedDevice || !relayPolicy?.latestUsageSummary) return;
@@ -338,7 +485,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
     );
   }
 
-  if (!user) {
+  if (!user && !demoParentActive) {
     return (
       <div className="min-h-screen bg-[#132E22] text-[#F4F1E8] flex flex-col items-center justify-center p-4 sm:p-6">
         <div className="max-w-md w-full bg-[#20392E] border border-white/15 rounded-[24px] p-6 sm:p-8 space-y-6 shadow-2xl">
@@ -351,35 +498,51 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                 className="text-[12px] font-semibold text-[#C7D2B7] hover:text-white inline-flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft size={14} />
-                <span>Home</span>
+                <span>Back</span>
               </button>
             )}
           </div>
 
           <div className="space-y-2">
             <p className="font-mono text-[11px] uppercase tracking-widest text-[#A7D129]">
-              Bramble Parent App
+              Bramble Parent Console
             </p>
-            <h1 className="text-[24px] font-bold">Sign in to manage under-18 devices</h1>
+            <h1 className="text-[24px] font-bold">Parent &amp; Guardian Controls</h1>
             <p className="text-[13px] text-[#C7D2B7] leading-relaxed">
-              Pair Bramble Child via QR code or pre-signed APK, configure per-game timers and quiet hours, and approve healthy habit rewards from one parent console.
+              Pair Bramble Child devices via QR code, configure per-game timers and quiet hours, curate YouTube channels, and approve habit reward bonuses.
             </p>
           </div>
 
-          <Button
-            size="lg"
-            variant="primary"
-            disabled={signingIn}
-            onClick={() => void handleGoogleLogin()}
-            className="w-full h-12 rounded-[12px] bg-[#A7D129] text-[#132E22] hover:bg-[#97bf23] font-bold"
-          >
-            {signingIn ? (
-              <Loader2 size={17} className="animate-spin" />
-            ) : (
-              <ShieldCheck size={18} />
-            )}
-            <span>{signingIn ? 'Connecting with Google...' : 'Continue with Google'}</span>
-          </Button>
+          <div className="space-y-3">
+            <Button
+              size="lg"
+              variant="primary"
+              disabled={signingIn}
+              onClick={() => void handleGoogleLogin()}
+              className="w-full h-12 rounded-[12px] bg-[#A7D129] text-[#132E22] hover:bg-[#97bf23] font-bold"
+            >
+              {signingIn ? (
+                <Loader2 size={17} className="animate-spin" />
+              ) : (
+                <ShieldCheck size={18} />
+              )}
+              <span>{signingIn ? 'Connecting with Google...' : 'Sign in with Google'}</span>
+            </Button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDemoParentActive(true);
+                setDevices(DEMO_PARENT_DEVICES);
+                setSelectedDeviceId(DEMO_PARENT_DEVICES[0].deviceId);
+                pushToast('Loaded demo family with Maya (9 yrs) & Sam (15 yrs)', 'success');
+              }}
+              className="w-full h-12 rounded-[12px] bg-white/10 hover:bg-white/15 text-white text-[13px] font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <UserCheck size={16} className="text-[#A7D129]" />
+              <span>Explore Demo Family Controls</span>
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -437,7 +600,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                 Bramble Parent Console
               </h1>
               <p className="text-[11px] text-[#C7D2B7] truncate">
-                {user.email || user.displayName}
+                {user ? (user.email || user.displayName) : 'parent.demo@bramble.family (Demo)'}
               </p>
             </div>
           </div>
@@ -455,7 +618,15 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
           </Button>
           <button
             type="button"
-            onClick={() => void signOutParent()}
+            onClick={() => {
+              if (user) {
+                void signOutParent();
+              } else {
+                setDemoParentActive(false);
+                setDevices([]);
+                pushToast('Signed out of demo parent mode', 'info');
+              }
+            }}
             aria-label="Sign out"
             title="Sign out"
             className="w-9 h-9 rounded-[10px] bg-white/10 hover:bg-white/20 flex items-center justify-center text-[#F4F1E8] cursor-pointer shrink-0"
@@ -726,7 +897,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                           variant={selectedDevice.appLocked ? 'danger' : 'primary'}
                           onClick={() => {
                             const nextLock = !selectedDevice.appLocked;
-                            void updateManagedDevice(user.uid, selectedDevice, {
+                            void applyDevicePatch(selectedDevice, {
                               appLocked: nextLock,
                             }).then(() =>
                               pushToast(
@@ -754,9 +925,16 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            void deleteManagedDevice(user.uid, selectedDevice.deviceId).then(() =>
-                              pushToast(`Removed ${selectedDevice.nickname}`, 'info')
-                            );
+                            const devId = selectedDevice.deviceId;
+                            const devName = selectedDevice.nickname;
+                            setDevices((prev) => prev.filter((d) => d.deviceId !== devId));
+                            if (user) {
+                              void deleteManagedDevice(user.uid, devId).then(() =>
+                                pushToast(`Removed ${devName}`, 'info')
+                              );
+                            } else {
+                              pushToast(`Removed ${devName}`, 'info');
+                            }
                           }}
                           aria-label="Remove device"
                           title="Remove device"
@@ -1083,7 +1261,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                         0,
                                         25
                                       );
-                                      void updateManagedDevice(user.uid, selectedDevice, {
+                                      void applyDevicePatch(selectedDevice, {
                                         perGameBudgets: next,
                                       }).then(() =>
                                         pushToast(`Added timer for ${app.label}`, 'success')
@@ -1134,7 +1312,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                             }
                                           : item
                                       );
-                                      void updateManagedDevice(user.uid, selectedDevice, {
+                                      void applyDevicePatch(selectedDevice, {
                                         perGameBudgets: updated,
                                       });
                                     }}
@@ -1152,7 +1330,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                       const updated = selectedDevice.perGameBudgets.map((item, i) =>
                                         i === idx ? { ...item, blocked: nextBlocked } : item
                                       );
-                                      void updateManagedDevice(user.uid, selectedDevice, {
+                                      void applyDevicePatch(selectedDevice, {
                                         perGameBudgets: updated,
                                       }).then(() =>
                                         pushToast(
@@ -1179,7 +1357,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                       const updated = selectedDevice.perGameBudgets.filter(
                                         (_, i) => i !== idx
                                       );
-                                      void updateManagedDevice(user.uid, selectedDevice, {
+                                      void applyDevicePatch(selectedDevice, {
                                         perGameBudgets: updated,
                                       });
                                     }}
@@ -1208,7 +1386,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                     const updated = selectedDevice.perGameBudgets.map((item, i) =>
                                       i === idx ? { ...item, dailyLimitMinutes: mins } : item
                                     );
-                                    void updateManagedDevice(user.uid, selectedDevice, {
+                                    void applyDevicePatch(selectedDevice, {
                                       perGameBudgets: updated,
                                     });
                                   }}
@@ -1243,7 +1421,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                               blocked: false,
                             },
                           ].slice(0, 25);
-                          void updateManagedDevice(user.uid, selectedDevice, {
+                          void applyDevicePatch(selectedDevice, {
                             perGameBudgets: next,
                           }).then(() => {
                             setNewGameLabel('');
@@ -1338,7 +1516,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                           value={selectedDevice.dailyLimitMinutes}
                           onChange={(e) => {
                             const val = parseInt(e.target.value, 10);
-                            void updateManagedDevice(user.uid, selectedDevice, {
+                            void applyDevicePatch(selectedDevice, {
                               dailyLimitMinutes: val,
                             });
                           }}
@@ -1356,7 +1534,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                               key={step}
                               type="button"
                               onClick={() => {
-                                void updateManagedDevice(user.uid, selectedDevice, {
+                                void applyDevicePatch(selectedDevice, {
                                   stepDownMinutesPerDay: step,
                                 }).then(() =>
                                   pushToast(
@@ -1390,7 +1568,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                 key={time}
                                 type="button"
                                 onClick={() => {
-                                  void updateManagedDevice(user.uid, selectedDevice, {
+                                  void applyDevicePatch(selectedDevice, {
                                     bedtimeStart: time,
                                   }).then(() => pushToast(`Quiet hours start at ${time}`, 'success'));
                                 }}
@@ -1416,7 +1594,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                 key={time}
                                 type="button"
                                 onClick={() => {
-                                  void updateManagedDevice(user.uid, selectedDevice, {
+                                  void applyDevicePatch(selectedDevice, {
                                     quietHoursEnd: time,
                                   }).then(() =>
                                     pushToast(`Morning unlock set to ${time}`, 'success')
@@ -1485,7 +1663,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                       240,
                                       selectedDevice.earnedBonusMinutesToday + habit.bonusMinutes
                                     );
-                                    void updateManagedDevice(user.uid, selectedDevice, {
+                                    void applyDevicePatch(selectedDevice, {
                                       habitCheckpoints: nextList,
                                       earnedBonusMinutesToday: nextBonus,
                                     }).then(() =>
@@ -1516,7 +1694,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                   const nextList = mergedHabitCheckpoints.filter(
                                     (item) => item.id !== habit.id
                                   );
-                                  void updateManagedDevice(user.uid, selectedDevice, {
+                                  void applyDevicePatch(selectedDevice, {
                                     habitCheckpoints: nextList,
                                   });
                                 }}
@@ -1542,7 +1720,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                             approvedToday: false,
                           };
                           const nextList = [...mergedHabitCheckpoints, nextHabit].slice(0, 15);
-                          void updateManagedDevice(user.uid, selectedDevice, {
+                          void applyDevicePatch(selectedDevice, {
                             habitCheckpoints: nextList,
                           }).then(() => {
                             setNewHabitTitle('');
@@ -1600,7 +1778,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                         type="button"
                         onClick={() => {
                           const nextFilter = !selectedDevice.filterYouTube;
-                          void updateManagedDevice(user.uid, selectedDevice, {
+                          void applyDevicePatch(selectedDevice, {
                             filterYouTube: nextFilter,
                             mode: nextFilter ? 'kids' : 'teen',
                           }).then(() =>
@@ -1650,7 +1828,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                 return;
                               }
                               const next = [...selectedDevice.allowedChannels, clean].slice(0, 50);
-                              void updateManagedDevice(user.uid, selectedDevice, {
+                              void applyDevicePatch(selectedDevice, {
                                 allowedChannels: next,
                               }).then(() => {
                                 setNewChannelInput('');
@@ -1689,7 +1867,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                     const next = selectedDevice.allowedChannels.filter(
                                       (c) => c !== ch
                                     );
-                                    void updateManagedDevice(user.uid, selectedDevice, {
+                                    void applyDevicePatch(selectedDevice, {
                                       allowedChannels: next,
                                     }).then(() => pushToast(`Removed ${ch}`, 'info'));
                                   }}
@@ -1721,7 +1899,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                 return;
                               }
                               const next = [...selectedDevice.blockedKeywords, clean].slice(0, 50);
-                              void updateManagedDevice(user.uid, selectedDevice, {
+                              void applyDevicePatch(selectedDevice, {
                                 blockedKeywords: next,
                               }).then(() => {
                                 setNewKeywordInput('');
@@ -1760,7 +1938,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                                     const next = selectedDevice.blockedKeywords.filter(
                                       (k) => k !== kw
                                     );
-                                    void updateManagedDevice(user.uid, selectedDevice, {
+                                    void applyDevicePatch(selectedDevice, {
                                       blockedKeywords: next,
                                     });
                                   }}
@@ -1801,7 +1979,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                             return;
                           }
                           const next = [...selectedDevice.blockedDomains, clean].slice(0, 50);
-                          void updateManagedDevice(user.uid, selectedDevice, {
+                          void applyDevicePatch(selectedDevice, {
                             blockedDomains: next,
                           }).then(() => {
                             setNewDomainInput('');
@@ -1838,7 +2016,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                               type="button"
                               onClick={() => {
                                 const next = selectedDevice.blockedDomains.filter((d) => d !== dom);
-                                void updateManagedDevice(user.uid, selectedDevice, {
+                                void applyDevicePatch(selectedDevice, {
                                   blockedDomains: next,
                                 });
                               }}

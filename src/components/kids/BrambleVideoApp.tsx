@@ -1058,6 +1058,19 @@ export const BrambleVideoApp: React.FC = () => {
     });
   }, [library.historyVideos, library.savedVideos, homeVideos, likedIdSet]);
 
+  const filteredHomeVideos = useMemo(
+    () => homeVideos.filter(passesBlockedFilter),
+    [homeVideos, passesBlockedFilter]
+  );
+  const filteredHomeShorts = useMemo(
+    () => homeShorts.filter(passesBlockedFilter),
+    [homeShorts, passesBlockedFilter]
+  );
+  const filteredShortsFeed = useMemo(
+    () => shortsFeed.filter(passesBlockedFilter),
+    [shortsFeed, passesBlockedFilter]
+  );
+
   if (appLocked) {
     return (
       <ChildHabitShieldOverlay
@@ -1093,7 +1106,7 @@ export const BrambleVideoApp: React.FC = () => {
       ? channelData.videos
       : activeTab === 'search' && searchResults.length > 0
       ? searchResults
-      : homeVideos;
+      : filteredHomeVideos;
 
     return (
       <YouTubeMediaWrapper
@@ -1121,19 +1134,6 @@ export const BrambleVideoApp: React.FC = () => {
     { id: 'search', label: 'Search', icon: <Search size={20} strokeWidth={1.85} /> },
     { id: 'you', label: 'You', icon: <Library size={20} strokeWidth={1.85} /> },
   ];
-
-  const filteredHomeVideos = useMemo(
-    () => homeVideos.filter(passesBlockedFilter),
-    [homeVideos, passesBlockedFilter]
-  );
-  const filteredHomeShorts = useMemo(
-    () => homeShorts.filter(passesBlockedFilter),
-    [homeShorts, passesBlockedFilter]
-  );
-  const filteredShortsFeed = useMemo(
-    () => shortsFeed.filter(passesBlockedFilter),
-    [shortsFeed, passesBlockedFilter]
-  );
 
   return (
     <div
